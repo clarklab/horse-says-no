@@ -13,15 +13,15 @@
 
     R.begin(pix);
     M.drawSky(pix, t);
-    R.setCam({ x: 26, y: 104, z: -232, yaw: 0.06, pitch: -0.1, f: 320 });
+    R.setCam({ x: 26, y: 104, z: -232, yaw: 0.06, pitch: -0.1, f: 320, cy: CH * 0.42 });
     M.drawFloor(R, t);
     M.drawStage(R, t);
     // one cup up, ball revealed, because the horse is showing off
-    M.drawBall(R, -96, 13, 20, t, { r: 13 });
-    M.drawCup(R, -96, 62, 20, 0, { tilt: 0.22 });
-    M.drawCup(R, 0, 0, 20, 1, {});
-    M.drawCup(R, 96, 0, 20, 2, {});
-    M.drawHorse(R, { x: 0, z: 168, scale: 1.05, mood: 'smug', headYaw: 0.02, headNod: 0.04 }, t);
+    M.drawBall(R, -74, 13, 20, t, { r: 12 });
+    M.drawCup(R, -74, 62, 20, 0, { tilt: 0.22 });
+    M.drawCup(R, 0, 0, 20, 0, {});
+    M.drawCup(R, 74, 0, 20, 0, {});
+    M.drawHorse(R, { x: 0, z: 210, scale: 1.05, mood: s.perfect ? 'love' : 'smug', headYaw: 0.02, headNod: 0.04 }, t);
 
     // legibility wash: hard on the text half, a whisper on the scene half
     for (let y = 0; y < CH; y++) {
@@ -51,8 +51,8 @@
     pix.textCenter(s.rank, cx, 116, { scale: 2, color: C.CREAM, outline: C.DARK, outlineW: 1 });
 
     const rows = [
+      ['CUPS FOUND', s.won + ' OF ' + s.total],
       ['NOS ENDURED', s.nos],
-      ['ROUNDS SURVIVED', s.rounds],
       ['BEST STREAK', s.streak],
       ['CUPS REFUSED', s.refusals],
     ];
@@ -98,7 +98,8 @@
 
   function text(s) {
     return (
-      'I scored ' + s.score + ' and endured ' + s.nos + ' NOs in HORSE SAYS NO. ' +
+      'I found ' + s.won + ' of ' + s.total + ' cups, endured ' + s.nos +
+      ' NOs, and scored ' + s.score + ' in HORSE SAYS NO. ' +
       'Rank: ' + s.rank + '. The horse says no. \u{1F434}\u{1F6AB}\u{1F308}'
     );
   }

@@ -14,7 +14,7 @@
 
   const R3D = {
     pix: null,
-    cam: { x: 0, y: 74, z: -215, yaw: 0, pitch: 0.14, f: 300 },
+    cam: { x: 0, y: 74, z: -215, yaw: 0, pitch: 0.14, f: 300, cy: undefined },
     fog: { color: rgb(206, 168, 240), near: 330, far: 720, amount: 0.78 },
     frame: 0,
     _vb: [],
@@ -40,9 +40,11 @@
     projView(v) {
       const c = this.cam, p = this.pix;
       const iz = 1 / v[2];
+      // cy lets the game park the horizon at a fixed distance from the bottom
+      // edge, so a taller screen grows the sky instead of the foreground.
       return {
         x: p.w * 0.5 + c.f * v[0] * iz,
-        y: p.h * 0.5 - c.f * v[1] * iz,
+        y: (c.cy === undefined ? p.h * 0.5 : c.cy) - c.f * v[1] * iz,
         z: v[2], iz,
       };
     },

@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>HORSE SAYS NO</title>
 <meta name="description" content="A very goofy 3-cup monte game where a rainbow voxel horse says no to you, repeatedly, out loud.">
-<meta name="theme-color" content="#ff2e96">
+<meta name="theme-color" content="#2e123e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="HORSE SAYS NO">
-<meta property="og:description" content="Find the ball. The horse will say no. Quick-play 3-cup monte in weird 3D pixel rainbow.">
+<meta property="og:description" content="Find the ball. The horse will say no. Three rounds of weird 3D pixel rainbow.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   :root{
@@ -15,136 +17,87 @@
     --lav:#c496ff; --cream:#fff4fa; --dark:#2e123e;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0;min-height:100%}
-  body{
-    background:
-      radial-gradient(circle at 18% 12%, #fff68c55, transparent 42%),
-      radial-gradient(circle at 82% 8%, #78f6ff55, transparent 40%),
-      radial-gradient(circle at 50% 120%, #c496ff88, transparent 55%),
-      linear-gradient(170deg,#ff6fc4 0%, #ff2e96 38%, #b429c8 74%, #6a1ba8 100%);
+  html,body{
+    margin:0; padding:0; height:100%; overflow:hidden;
+    background:linear-gradient(170deg,#ff6fc4 0%, #ff2e96 34%, #b429c8 70%, #4a1180 100%);
     background-attachment:fixed;
     font-family:"Trebuchet MS", "Comic Sans MS", Verdana, system-ui, sans-serif;
     color:var(--cream);
-    display:flex; flex-direction:column; align-items:center;
-    padding:14px 10px 28px;
-    overflow-x:hidden;
     -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none; user-select:none;
+    overscroll-behavior:none;
   }
-  /* glitter */
-  body::before{
-    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
-    background-image:
-      radial-gradient(circle, #fff 1px, transparent 1.4px),
-      radial-gradient(circle, #fff68c 1px, transparent 1.4px);
-    background-size:120px 120px, 190px 190px;
-    background-position:0 0, 60px 90px;
-    animation:twinkle 4s steps(8) infinite;
-  }
-  @keyframes twinkle{ 50%{opacity:.18} }
 
-  .wrap{position:relative; z-index:1; width:100%; max-width:940px; display:flex; flex-direction:column; align-items:center; gap:12px}
-
-  h1{
-    margin:2px 0 0; font-size:clamp(18px,3.4vw,30px); letter-spacing:.22em; text-transform:uppercase;
-    text-align:center; line-height:1.15;
-    color:var(--cream);
-    text-shadow:0 0 0 #000, 3px 3px 0 var(--dark), 6px 6px 0 #ff2e96aa;
+  /* the game fills the viewport; letterboxing shows the gradient */
+  #stage{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  h1 em{font-style:normal; color:var(--lemon)}
-
-  /* the cabinet */
-  .cab{
-    width:100%;
-    padding:10px;
-    border-radius:22px;
-    background:linear-gradient(120deg,var(--lemon),var(--cyan),var(--hot),var(--lav),var(--lemon));
-    background-size:300% 300%;
-    animation:slide 9s linear infinite;
-    box-shadow:0 0 0 4px var(--dark), 0 14px 0 #00000033, 0 0 42px #ff2e9699;
-  }
-  @keyframes slide{to{background-position:300% 0}}
-  .cab-in{
-    border-radius:14px; overflow:hidden; background:var(--dark);
-    border:4px solid var(--dark); display:block; line-height:0;
-  }
+  /* size is set in JS (fit()) -- viewport units lie on mobile browsers */
   canvas#screen{
-    display:block; width:100%; height:auto; aspect-ratio:384/240;
+    display:block;
     image-rendering:pixelated; image-rendering:crisp-edges;
-    touch-action:none; cursor:crosshair; background:#2e123e;
+    touch-action:none; cursor:crosshair;
+    background:var(--dark);
+    box-shadow:0 0 0 2px var(--dark), 0 0 40px #ff2e9666;
   }
 
-  .row{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center}
-  button{
-    font-family:inherit; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
-    font-size:13px; padding:10px 14px; border-radius:999px; cursor:pointer;
-    color:var(--dark); background:var(--cream);
-    border:3px solid var(--dark);
-    box-shadow:0 4px 0 var(--dark);
-    transition:transform .07s ease, background .15s ease;
-  }
-  button:hover{background:var(--lemon)}
-  button:active{transform:translateY(4px); box-shadow:0 0 0 var(--dark)}
-  button:disabled{opacity:.6; cursor:progress}
-  button.big{font-size:16px; padding:13px 20px; background:var(--lemon)}
-  button.big:hover{background:var(--cyan)}
-
-  .hint{font-size:12px; letter-spacing:.12em; text-transform:uppercase; opacity:.92; text-align:center;
-        text-shadow:2px 2px 0 #00000055}
-
-  /* game over share bar */
+  /* game-over sheet, floating over the game */
   #overbar{
-    display:none; width:100%; flex-direction:column; align-items:center; gap:10px;
-    padding:14px; border-radius:18px;
-    background:#2e123ecc; border:4px solid var(--cream);
-    box-shadow:0 0 30px #78f6ff88;
+    position:fixed; inset:0; z-index:5;
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; padding:18px calc(14px + env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));
+    background:#2e123ee6;
+    overflow-y:auto;
   }
-  #overbar.show{display:flex; animation:pop .3s ease}
-  @keyframes pop{from{transform:scale(.9); opacity:0}}
+  #overbar.show{display:flex; animation:pop .28s ease}
+  @keyframes pop{from{opacity:0; transform:scale(.94)}}
   #overbar h2{
-    margin:0; font-size:15px; letter-spacing:.18em; text-transform:uppercase; color:var(--lemon);
-    text-shadow:2px 2px 0 var(--dark);
+    margin:0; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--lemon);
+    text-align:center; text-shadow:2px 2px 0 var(--dark);
   }
   #preview{
-    width:100%; max-width:620px; height:auto; display:block;
-    image-rendering:pixelated; border-radius:10px;
-    border:4px solid var(--cream); box-shadow:0 8px 0 #00000055;
+    width:100%; max-width:520px; height:auto; display:block;
+    image-rendering:pixelated; border-radius:8px;
+    border:3px solid var(--cream); box-shadow:0 6px 0 #00000055;
   }
-  footer{font-size:11px; letter-spacing:.14em; text-transform:uppercase; opacity:.85; text-align:center; margin-top:4px}
-  footer a{color:var(--lemon)}
+  .row{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; width:100%; max-width:520px}
+  button{
+    flex:1 1 auto; min-height:52px;
+    font-family:inherit; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    font-size:15px; padding:12px 16px; border-radius:999px; cursor:pointer;
+    color:var(--dark); background:var(--cream);
+    border:3px solid var(--dark);
+    box-shadow:0 5px 0 var(--dark);
+    transition:transform .07s ease, background .15s ease;
+  }
+  button:active{transform:translateY(5px); box-shadow:0 0 0 var(--dark)}
+  button:disabled{opacity:.6; cursor:progress}
+  #share{background:var(--lemon); font-size:17px; flex-basis:100%}
+  #again{background:var(--cyan)}
   #err{
-    max-width:900px; margin:10px; padding:10px; border-radius:10px;
+    position:fixed; left:8px; right:8px; bottom:8px; z-index:9; margin:0;
+    padding:10px; border-radius:10px;
     background:#2e123e; color:var(--lemon); border:3px solid var(--cream);
-    font:12px/1.5 ui-monospace, monospace; white-space:pre-wrap; z-index:9;
+    font:11px/1.5 ui-monospace, monospace; white-space:pre-wrap;
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Horse <em>Says</em> No <span aria-hidden="true">🐴🚫🌈</span></h1>
-
-  <div class="cab"><div class="cab-in">
-    <canvas id="screen" width="384" height="240" aria-label="Horse Says No game screen"></canvas>
-  </div></div>
-
-  <p class="hint">Find the ball under the cup &middot; click a cup or press 1 2 3 &middot; the horse will say no</p>
-
-  <div class="row">
-    <button id="mute" aria-pressed="false">🔊 Music On</button>
-    <button id="voicebtn" aria-pressed="false">🐴 Nos On</button>
-  </div>
+<main id="stage">
+  <canvas id="screen" width="240" height="384" aria-label="Horse Says No game screen"></canvas>
 
   <section id="overbar" aria-live="polite">
     <h2>Your custom no-certificate, pardner</h2>
     <img id="preview" alt="Your scorecard">
     <div class="row">
-      <button id="share" class="big">Share My Shame</button>
+      <button id="share">Share My Shame</button>
       <button id="save">Save PNG</button>
-      <button id="again" class="big">Play Again</button>
+      <button id="again">Play Again</button>
     </div>
   </section>
-
-  <footer>Made of pure sugar &amp; refusal. Sound on, obviously.</footer>
-</div>
+</main>
 
 <script>
   /* If something explodes, say so instead of showing a black rectangle. */

@@ -29,9 +29,11 @@
   function drawSky(pix, t, horizonY) {
     const W = pix.w, H = pix.h, u32 = pix.u32;
     const lim = Math.min(H, Math.max(0, Math.round(horizonY === undefined ? H : horizonY) + 3));
-    // One big rainbow arch, drawn only across the rows it actually crosses.
-    const acx = W * 0.32, acy = H * 1.05;
-    const BW = 11, R0 = 118, R1 = R0 + BW * 7;
+    // One big rainbow arch, sized off the horizon so it always spans the sky,
+    // and drawn only across the rows it actually crosses.
+    const acx = W * 0.32, acy = lim + Math.round(lim * 0.1) + 8;
+    const BW = Math.max(6, Math.round(lim * 0.045));
+    const R1 = Math.max(BW * 7 + 10, Math.round(acy * 0.93)), R0 = R1 - BW * 7;
     const band = [];
     for (let i = 0; i < 7; i++) band[i] = hsv(0.92 - i * 0.115, 0.62, 1);
     const roll = t * 9;
@@ -164,10 +166,10 @@
       })(),
     });
     // candy-block fence along the back, so the horse has something to loom over
-    for (let i = 0; i < 22; i++) {
-      const x = -152 + i * 14.5;
+    for (let i = 0; i < 14; i++) {
+      const x = -143 + i * 22;
       const bob = Math.sin(t * 2 + i * 0.6) * 2;
-      R.box(x, 7 + bob, 110, 11, 16, 11, rainbow(i * 0.09 + t * 0.2), { glitter: 0.12 });
+      R.box(x, 8 + bob, 110, 16, 18, 14, rainbow(i * 0.14 + t * 0.2), { glitter: 0.12, faces: 1 | 8 | 16 });
     }
   }
 
@@ -191,9 +193,9 @@
   }
 
   /* ---------------------------------------------------------------- cup ---- */
-  function drawCup(R, x, y, z, i, o) {
+  function drawCup(R, x, y, z, skin, o) {
     o = o || {};
-    const sk = CUP_SKINS[i % 3];
+    const sk = CUP_SKINS[skin % CUP_SKINS.length];
     const tilt = o.tilt || 0;
     const spin = o.spin || 0;
     const xf = (p) => {
@@ -212,13 +214,13 @@
     };
     const glow = o.glow || 0;
     const body = glow ? mix(sk.body, CREAM, glow) : sk.body;
-    R.prism(x, y, z, 27, 18, 46, (f) => mul(body, 0.72 + 0.5 * Math.abs(Math.cos(f * Math.PI * 2))), {
+    R.prism(x, y, z, 24, 16, 46, (f) => mul(body, 0.72 + 0.5 * Math.abs(Math.cos(f * Math.PI * 2))), {
       seg: 10, xf, cap: true, rot: 0.3,
       side: { glitter: glow ? 0.25 : 0.04 },
     });
     // candy rim + top knob
-    R.prism(x, y + 4, z, 29, 28, 5, sk.rim, { seg: 10, xf, rot: 0.3, cap: false });
-    R.prism(x, y + 40, z, 19, 12, 6, sk.rim, { seg: 10, xf, rot: 0.3 });
+    R.prism(x, y + 4, z, 26, 25, 5, sk.rim, { seg: 10, xf, rot: 0.3, cap: false });
+    R.prism(x, y + 40, z, 17, 11, 6, sk.rim, { seg: 10, xf, rot: 0.3 });
     R.box(x, y + 50, z, 9, 9, 9, sk.knob, { xf, glitter: 0.12 });
   }
 
@@ -311,6 +313,7 @@
     }
 
     function body(exp, zp, flat) {
+      const outline = !!flat;   // the fat dark pass
       const { base, head } = pass(exp, zp);
       const col = (c) => flat || c;
       const B = (x, y, z, w, hh, d, c, o) => R.box(0, 0, 0, 1, 1, 1, col(c), Object.assign({}, o, {
@@ -318,6 +321,9 @@
         xf: (p) => (o && o.xf === 'head' ? head : base)([x + p[0] * w, y + p[1] * hh, z + p[2] * d]),
       }));
 
+      // Below the neck the horse is hidden behind the fence and cups, so the
+      // silhouette pass skips it entirely.
+      if (!outline) {
       // legs (they knock about when the horse is agitated)
       for (let i = 0; i < 4; i++) {
         const lx = i % 2 ? 24 : -24, lz = i < 2 ? -28 : 40;
@@ -327,6 +333,11 @@
       }
       // barrel (small, because the head gets the budget)
       B(0, 74, 4, 66, 48, 96, COAT, { glitter: 0.03 });
+      // saddle blanket across the chest, in the band visible above the cups
+      for (let i = 0; i < 4; i++) {
+        B(0, 62 + i * 10, -46, 46 - i * 6, 10, 8, rainbow(0.08 + i * 0.14), { glitter: 0.05 });
+      }
+      }
       // rainbow scarf, wrapped high on the neck where you can see it
       B(0, 102, -34, 42, 11, 42, rainbow(0.12), { glitter: 0.06 });
       B(0, 92, -34, 36, 10, 38, rainbow(0.3), { glitter: 0.06 });
@@ -341,23 +352,23 @@
         B(sw, 96 - i * 11, 54 + i * 3, 16 - i, 12, 14, rainbow(i * 0.14 + t * 0.3), { glitter: 0.06 });
       }
       // neck + mane
-      B(0, 108, -30, 32, 56, 34, COAT, { xf: 'head' });
+      B(0, 108, -30, 40, 56, 38, COAT, { xf: 'head' });
       for (let i = 0; i < 6; i++) {
-        B(0, 116 + i * 9, -8 - i * 3, 32, 10, 18, rainbow(i * 0.13 + 0.35), { xf: 'head', glitter: 0.08 });
+        B(0, 116 + i * 9, -8 - i * 3, 38, 10, 20, rainbow(i * 0.13 + 0.35), { xf: 'head', glitter: 0.08 });
       }
       // head + snout + ears
-      B(0, 148, -46, 58, 48, 50, COAT, { xf: 'head' });
-      B(0, 126, -78, 34, 26, 28, PINK, { xf: 'head' });
-      for (const ex of [-22, 22]) {
-        B(ex, 176, -44, 12, 26, 12, COAT, { xf: 'head' });
-        B(ex, 181, -45, 6, 13, 8, PINK, { xf: 'head' });
+      B(0, 150, -46, 68, 52, 50, COAT, { xf: 'head' });
+      B(0, 132, -80, 38, 26, 28, PINK, { xf: 'head' });
+      for (const ex of [-26, 26]) {
+        B(ex, 180, -44, 13, 26, 13, COAT, { xf: 'head' });
+        B(ex, 186, -45, 7, 13, 9, PINK, { xf: 'head' });
       }
       // party hat, because the horse is celebrating saying no
-      R.prism(0, 0, 0, 16 * exp, 1, 28, flat || ((f) => rainbow(f * 2 + t * 0.5)), {
+      R.prism(0, 0, 0, 18 * exp, 1, 30, flat || ((f) => rainbow(f * 2 + t * 0.5)), {
         seg: 8, cap: false,
-        xf: (p) => head([p[0], p[1] + 178, p[2] - 46]),
+        xf: (p) => head([p[0], p[1] + 180, p[2] - 46]),
       });
-      B(0, 210, -46, 9, 9, 9, LEMON, { xf: 'head', glitter: 0.3 });
+      B(0, 214, -46, 10, 10, 10, LEMON, { xf: 'head', glitter: 0.3 });
     }
 
     if (h.outline !== false) body(1.045, 11, DARK);
@@ -365,13 +376,13 @@
 
     // ---- face, drawn in screen space, pinned to the head's front plate ----
     const headXf = pass(1, 0).head;
-    const zf = -72;                       // head front plate is at z=-71
-    const eL = R.project(headXf([-15, 158, zf]));
-    const eR = R.project(headXf([15, 158, zf]));
+    const zf = -73;                       // head front plate is at z=-72
+    const eL = R.project(headXf([-17, 160, zf]));
+    const eR = R.project(headXf([17, 160, zf]));
     if (!eL || !eR) return null;
     const dpx = eR.x - eL.x;
     if (dpx < 7) return null;             // head turned away -- no face for you
-    const s = Math.max(1, Math.round(dpx / 13));
+    const s = Math.max(1, Math.round(dpx / 14));
     const pix = R.pix;
     const pal = { k: DARK, w: CREAM, m: HOTPINK };
     const mood = h.mood || 'idle';
@@ -379,7 +390,7 @@
     let left = FACE.eye, right = FACE.eye;
     if (mood === 'no') { left = right = FACE.eyeX; }
     else if (mood === 'love') { left = right = FACE.eyeHeart; }
-    else if (mood === 'smug') { right = FACE.eyeWink; }
+    // (no wink: at this pixel size an asymmetric eye reads as a bug, not a joke)
 
     const put = (map, p, dy) => {
       if (!p) return;
@@ -390,18 +401,18 @@
 
     // blush patches on the cheeks
     for (const side of [-1, 1]) {
-      const b = R.project(headXf([side * 25, 150, zf]));
+      const b = R.project(headXf([side * 28, 151, zf]));
       if (!b) continue;
       for (let i = 0; i < 4; i++) {
         pix.rect(Math.round(b.x - 2 * s + (i % 2) * 2 * s), Math.round(b.y + ((i >> 1) - 1) * s), s, s, mix(HOTPINK, CREAM, 0.15));
       }
     }
     // mouth + nostrils, on the front of the snout
-    const mo = R.project(headXf([0, 120, -93]));
+    const mo = R.project(headXf([0, 124, -95]));
     const mouth = mood === 'no' ? FACE.shout : mood === 'flat' ? FACE.flat : FACE.smile;
     put(mouth, mo, s);
     for (const side of [-1, 1]) {
-      const nn = R.project(headXf([side * 8, 132, -93]));
+      const nn = R.project(headXf([side * 9, 138, -95]));
       if (nn) pix.rect(Math.round(nn.x - s / 2), Math.round(nn.y), s, Math.max(1, s * 1.5), mul(DARK, 1.4));
     }
     // yelling sparkles
